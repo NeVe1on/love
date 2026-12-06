@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Для тебя</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            background-color: #050510;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            z-index: 100;
+        }
+
+        input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 101, 163, 0.4);
+            padding: 10px 15px;
+            border-radius: 20px;
+            color: #fff;
+            outline: none;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            border-color: #ff65a3;
+            box-shadow: 0 0 10px rgba(255, 101, 163, 0.5);
+        }
+
+        #ui {
+            position: relative;
+            width: 0;
+            height: 0;
+            transform-style: preserve-3d;
+            transform: rotateX(calc(10deg + var(--mouse-y) * 40deg)) rotateY(calc(var(--mouse-x) * 40deg));
+            transition: transform 0.1s ease-out;
+            cursor: pointer;
+        }
+
+        .love {
+            position: absolute;
+            transform-style: preserve-3d;
+            transition: transform 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+            transform: rotateY(calc(var(--i) * 3.6deg)) translateZ(180px);
+        }
+
+        .love.scattered {
+            transform: translate3d(var(--rx), var(--ry), var(--rz)) rotateX(var(--rRot)) rotateY(var(--rRot));
+        }
+
+        .love_horizontal {
+            transform-style: preserve-3d;
+            animation: horizontal 6s infinite ease-in-out alternate;
+            animation-delay: calc(var(--i) * -0.1s);
+        }
+
+        .love_vertical {
+            transform-style: preserve-3d;
+            animation: vertical 6s infinite ease-in-out alternate;
+            animation-delay: calc(var(--i) * -0.1s);
+        }
+
+        .scattered .love_horizontal,
+        .scattered .love_vertical {
+            animation-play-state: paused;
+        }
+
+        .love_word {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            font-weight: bold;
+            white-space: nowrap;
+            user-select: none;
+            animation: pulse 2s infinite ease-in-out;
+            transition: color 0.3s, text-shadow 0.3s;
+        }
+
+        .neon-pink {
+            color: #ff65a3;
+            text-shadow: 0 0 8px #ff65a3, 0 0 20px #ff2a7f, 0 0 30px #ff0055;
+        }
+
+        .neon-red {
+            color: #ff3333;
+            text-shadow: 0 0 8px #ff3333, 0 0 20px #ff0000, 0 0 30px #b30000;
+        }
+
+        .neon-gold {
+            color: #ffd700;
+            text-shadow: 0 0 8px #ffd700, 0 0 20px #ffaa00, 0 0 30px #ff7700;
+        }
+
+        .neon-cyan {
+            color: #00f3ff;
+            text-shadow: 0 0 8px #00f3ff, 0 0 20px #00a8ff, 0 0 30px #0066ff;
+        }
+
+        @keyframes horizontal {
+            0% { transform: translateX(-40px); }
+            100% { transform: translateX(40px); }
+        }
+
+        @keyframes vertical {
+            0% { transform: translateY(-120px) scale(0.6); }
+            100% { transform: translateY(120px) scale(1.3); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <input type="text" id="customTextInput" placeholder="Добавь свой комплимент (Enter)..." maxlength="30">
+    </div>
+    <div id="ui"></div>
+
+    <script>
+        const ui = document.getElementById("ui");
+        const inputField = document.getElementById("customTextInput");
+        const totalItems = 100;
+        let isScattered = false;
+
+        // ТУТ ТВОИ КОМПЛИМЕНТЫ
+        let wordsPool = [
+            "Ты самая красивая ❤️", 
+            "Ты умница ✨", 
+            "Ты классная", 
+            "Ты лучшая 💖", 
+            "Ты особенная", 
+            "С тобой круто", 
+            "Ты мой вайб", 
+            "Ты супер", 
+            "Ты ангел ✨", 
+            "Ты невероятная", 
+            "Ты милая", 
+            "Ты идеальная ❤️"
+        ];
+
+        function getColorClass(text) {
+          if (text.includes("❤️") || text.includes("💖")) return "neon-red";
+          if (text.includes("✨") || text.includes("⭐")) return "neon-gold";
+          if (text.includes("красивая") || text.includes("лучшая") || text.includes("идеальная")) return "neon-pink";
+          return "neon-cyan";
+        }
+
+        function randomizeScatterPositions(el) {
+          el.style.setProperty("--rx", `${(Math.random() - 0.5) * 1000}px`);
+          el.style.setProperty("--ry", `${(Math.random() - 0.5) * 1000}px`);
+          el.style.setProperty("--rz", `${(Math.random() - 0.5) * 1000}px`);
+          el.style.setProperty("--rRot", `${Math.random() * 720}deg`);
+        }
+
+        for (let i = 1; i <= totalItems; i++) {
+          const love = document.createElement("div");
+          love.className = "love";
+          love.style.setProperty("--i", i);
+          randomizeScatterPositions(love);
+
+          const currentWord = wordsPool[i % wordsPool.length];
+          const colorClass = getColorClass(currentWord);
+
+          love.innerHTML = `
+            <div class="love_horizontal">
+              <div class="love_vertical">
+                <div class="love_word ${colorClass}">${currentWord}</div>
+              </div>
+            </div>
+          `;
+          ui.appendChild(love);
+        }
+
+        let currentRotation = 0;
+        window.addEventListener("mousemove", (e) => {
+          const x = (e.clientX / window.innerWidth) - 0.5;
+          const y = (e.clientY / window.innerHeight) - 0.5;
+          ui.style.setProperty("--mouse-x", x + (currentRotation / 40));
+          ui.style.setProperty("--mouse-y", y);
+        });
+
+        setInterval(() => {
+          if (!isScattered) {
+            currentRotation += 0.5;
+            const currentX = parseFloat(ui.style.getPropertyValue("--mouse-x")) || 0;
+            ui.style.setProperty("--mouse-x", currentX + 0.01);
+          }
+        }, 16);
+
+        ui.addEventListener("click", () => {
+          isScattered = !isScattered;
+          const elements = document.querySelectorAll(".love");
+          
+          elements.forEach(el => {
+            if (isScattered) {
+              randomizeScatterPositions(el);
+              el.classList.add("scattered");
+            } else {
+              el.classList.remove("scattered");
+            }
+          });
+        });
+
+        inputField.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && e.target.value.trim() !== "") {
+            wordsPool.unshift(e.target.value.trim());
+            e.target.value = "";
+            
+            const words = document.querySelectorAll(".love_word");
+            words.forEach((word, index) => {
+              const textValue = wordsPool[index % wordsPool.length];
+              word.textContent = textValue;
+              word.className = "love_word " + getColorClass(textValue);
+            });
+          }
+        });
+    </script>
+</body>
+</html>
